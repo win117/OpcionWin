@@ -55,6 +55,10 @@ export const createHttp = ({
   headers: headersBase = {},
   umbralCircuito = 5,
   esperaCircuitoMs = 30000,
+  // Ante un 429 recibe los ms hasta que el proveedor reabre (para pausar a todos, no solo a esta llamada).
+  alLimite,
+  // Un 429 que pide esperar más que esto no se reintenta aquí: se informa LIMITE con `reintentoEnMs`.
+  esperaMaxLimiteMs = 10000,
 } = {}) => {
   if (typeof fetchFn !== 'function') throw new IntegrationError({ proveedor, codigo: 'RED', mensaje: 'No hay implementación de fetch disponible.' });
   let siguienteTurno = 0;
@@ -73,6 +77,19 @@ export const createHttp = ({
     proveedor, status, codigo,
     mensaje: redactar(detalle ? `${mensajePorStatus(status)} ${detalle}` : mensajePorStatus(status), secretos),
   });
+
+  // Cuánto pide esperar el proveedor: Retry-After (segundos) o X-RateLimit-Reset (época Unix en segundos, como Alpaca).
+  const esperaPedida = res => {
+    const leer = nombre => res.headers?.get?.(nombre);
+    const retryAfter = Number(leer('retry-after'));
+    if (Number.isFinite(retryAfter) && retryAfter > 0) return retryAfter * 1000;
+    const reinicio = Number(leer('x-ratelimit-reset'));
+    if (Number.isFinite(reinicio) && reinicio > 0) {
+      const ms = reinicio * 1000 - ahora();
+      if (ms > 0 && ms <= 5 * 60000) return ms;
+    }
+    return null;
+  };
 
   // Espera la tarea como máximo `ms`: al vencer aborta la solicitud (cabeceras o cuerpo) y falla con RED.
   const conLimite = async (controlador, ms, tarea) => {
@@ -123,7 +140,8 @@ export const createHttp = ({
 
   // timeoutMs: espera de cabeceras. timeoutCuerpoMs: descarga del cuerpo; por defecto 4 veces más
   // (8 si es texto: las tablas 13F de la SEC llegan a ~23 MB).
-  const solicitar = async ({ url, method = 'GET', query, headers = {}, body, respuesta = 'json', reintentarServidor,
+  // `antes`: turno externo que se pide en cada intento (p. ej. el cubo de fichas de Alpaca).
+  const solicitar = async ({ url, method = 'GET', query, headers = {}, body, respuesta = 'json', reintentarServidor, antes,
     timeoutMs: limiteMs = timeoutMs, timeoutCuerpoMs: limiteCuerpoMs = limiteMs * (respuesta === 'text' ? 8 : 4) } = {}) => {
     const destino = `${url}${construirQuery(query)}`;
     const cabeceras = { Accept: respuesta === 'json' ? 'application/json' : '*/*', ...headersBase, ...headers };
@@ -135,21 +153,24 @@ export const createHttp = ({
     // Un POST solo se reintenta ante 429 (no procesado) para no duplicar órdenes.
     const reintenta5xx = reintentarServidor ?? (method === 'GET' || method === 'DELETE');
     for (let intento = 0; ; intento += 1) {
+      if (antes) await antes();
       await turno();
       const { res, correcta, texto } = await unaVez({ url: destino, method, headers: cabeceras, body: cuerpo, limiteMs, limiteCuerpoMs });
       if (correcta) return interpretar(res, texto, respuesta);
-      const reintentable = res.status === 429 || (res.status >= 500 && reintenta5xx);
+      const pedida = res.status === 429 ? esperaPedida(res) : null;
+      if (res.status === 429) alLimite?.(pedida ?? esperaBaseMs * 2 ** intento);
+      // Si el proveedor pide esperar mucho, reintentar enseguida solo gastaría más cupo: se informa y se deja la pausa.
+      const largo = pedida != null && pedida > esperaMaxLimiteMs;
+      const reintentable = (res.status === 429 && !largo) || (res.status >= 500 && reintenta5xx);
       if (reintentable && intento < reintentos) {
-        const retryAfter = Number(res.headers?.get?.('retry-after'));
-        const espera = Number.isFinite(retryAfter) && retryAfter > 0
-          ? Math.min(retryAfter * 1000, 10000)
-          : esperaBaseMs * 2 ** intento;
-        await esperar(espera);
+        await esperar(pedida ?? esperaBaseMs * 2 ** intento);
         continue;
       }
       let contenido = texto;
       try { contenido = JSON.parse(texto); } catch { /* texto plano */ }
-      throw error(res.status, codigoPorStatus(res.status), String(extraerDetalle(contenido)).slice(0, 300));
+      const e = error(res.status, codigoPorStatus(res.status), String(extraerDetalle(contenido)).slice(0, 300));
+      if (res.status === 429 && pedida != null) e.reintentoEnMs = Math.ceil(pedida);
+      throw e;
     }
   };
 

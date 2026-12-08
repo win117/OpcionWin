@@ -69,6 +69,12 @@ export function createApp(options = {}) {
       handled=new boom.Boom('['+(error.proveedor||'proveedor')+'] '+(error.mensaje||'Error del proveedor externo.'),{statusCode:status});
       // Circuito abierto (resiliencia-proveedores): el cliente sabe cuándo volver a intentar.
       if(error.codigo==='CIRCUITO_ABIERTO') handled.output.headers['Retry-After']=String(Math.max(1,Math.ceil((error.reintentoEnMs||30000)/1000)));
+      // Límite del proveedor: cuánto falta para que reabra su ventana (por defecto, la de un minuto de Alpaca).
+      if(error.codigo==='LIMITE'){
+        const segundos=Math.max(1,Math.min(60,Math.ceil((error.reintentoEnMs||15000)/1000)));
+        handled=new boom.Boom('['+(error.proveedor||'proveedor')+'] Se alcanzó el límite de consultas del proveedor de datos. Reintenta en '+segundos+' s.',{statusCode:429});
+        handled.output.headers['Retry-After']=String(segundos);
+      }
     }
     else if(error.name==='URIError') handled=boom.badRequest('La URL está mal codificada.');
     // Errores 4xx de Express (body-parser, send): se conserva el código, sin su mensaje interno.

@@ -42,6 +42,12 @@ export function createMercadoEstado({ integraciones, ahora = Date.now, env = pro
       Promise.all(simbolos.map(nombreDe)),
     ]);
     const t = ahora(), hoy = diaNY(t);
+    // Ninguna cotización (p. ej. límite del proveedor): se conservan los precios anteriores y se reintenta pronto.
+    if (cache && !Object.keys(iex).length && !Object.keys(sip).length) {
+      const dato = { ...cache.dato, abierto: reloj.abierto, proximaApertura: reloj.proximaApertura, proximoCierre: reloj.proximoCierre, desactualizado: true };
+      cache = { dato, expira: t + TTL_ABIERTO_MS };
+      return dato;
+    }
     const dato = {
       abierto: reloj.abierto, proximaApertura: reloj.proximaApertura, proximoCierre: reloj.proximoCierre, actualizadoEn: new Date(t),
       indices: simbolos.map((simbolo, i) => {

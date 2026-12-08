@@ -6,7 +6,13 @@ import { crearApagado } from './modulos/salud';
 if(!Number.isSafeInteger(config.PORT)||config.PORT<1||config.PORT>65535) throw new Error('PORT inválido.');
 const server=app.listen(config.PORT,config.HOST,()=>{
   console.log('API disponible en http://'+config.HOST+':'+config.PORT+config.API_URL);
-  app.locals.universo.iniciar(); // ranking y volatilidad del universo, en segundo plano
+  // Ranking y volatilidad del universo, en segundo plano. UNIVERSO_AUTOMATICO=false lo apaga (p. ej. en local mientras
+  // Render usa la misma clave de Alpaca): el mapa y las fichas siguen funcionando a demanda.
+  if(String(process.env.UNIVERSO_AUTOMATICO||'').trim().toLowerCase()==='false'){
+    console.log('Universo automático desactivado (UNIVERSO_AUTOMATICO=false): se muestra el último ranking guardado.');
+    app.locals.universo.recuperar().catch(()=>{});
+  }
+  else app.locals.universo.iniciar();
 });
 server.on('error',error=>{console.error('No se pudo iniciar el servidor:',error.code);process.exitCode=1;});
 // Apagado ordenado con drenado de la cola (src/modulos/salud/apagado.js, openspec: salud-servicio).

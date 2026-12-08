@@ -54,25 +54,50 @@ const validacion = mensaje => new IntegrationError({ proveedor: PROVEEDOR, codig
 
 const normalizarUrl = u => String(u).trim().replace(/\/+$/, '').toLowerCase();
 
+// Tope de una pausa por 429: la ventana de Alpaca es de un minuto.
+export const PAUSA_MAX_MS = 60000;
+// Una consulta de datos espera en la fila como máximo esto durante una pausa; si falta más, falla con LIMITE.
+const ESPERA_DATOS_MAX_MS = 10000;
+
+// Presupuesto por minuto configurable (ALPACA_SOLICITUDES_MIN): si dos procesos comparten la clave (local y Render,
+// o un script de humo con el servidor encendido), cada uno debe quedarse con una parte de las 200 por minuto.
+export const ritmoDesdePresupuesto = porMinuto => {
+  const n = Number(porMinuto);
+  if (!Number.isFinite(n) || n <= 0) return { intervaloMs: INTERVALO_MS, rafaga: RAFAGA };
+  const tope = Math.min(n, 190);
+  return { intervaloMs: Math.ceil(60000 / tope), rafaga: Math.max(1, Math.min(RAFAGA, Math.floor(tope / 5))) };
+};
+
 // Cubo de fichas con dos colas: las llamadas de operación (órdenes, posiciones, cuenta) pasan antes que los datos de mercado.
+// `pausar(ms)`: tras un 429 nadie sale hasta que Alpaca reabre la ventana (antes cada llamada reintentaba por su cuenta y
+// gastaba aún más cupo).
 export const createLimitador = ({ intervaloMs = INTERVALO_MS, rafaga = RAFAGA, esperar = ms => new Promise(r => { setTimeout(r, ms); }), ahora = Date.now } = {}) => {
   const urgentes = [], normales = [];
-  let fichas = rafaga, ultima = ahora(), activo = false;
+  let fichas = rafaga, ultima = ahora(), activo = false, pausadoHasta = 0;
   const atender = async () => {
     if (activo) return;
     activo = true;
     while (urgentes.length || normales.length) {
       const t = ahora();
+      if (t < pausadoHasta) { await esperar(pausadoHasta - t); continue; }
       fichas = Math.min(rafaga, fichas + Math.max(0, t - ultima) / intervaloMs);
       ultima = t;
       if (fichas >= 1) { fichas -= 1; (urgentes.shift() || normales.shift())(); } else await esperar(Math.ceil((1 - fichas) * intervaloMs));
     }
     activo = false;
   };
-  return urgente => {
+  const turno = urgente => {
     if (!intervaloMs) return Promise.resolve(); // sin límite (pruebas)
     return new Promise(resolve => { (urgente ? urgentes : normales).push(resolve); atender(); });
   };
+  turno.pausar = ms => {
+    if (!intervaloMs || !(ms > 0)) return;
+    const t = ahora();
+    pausadoHasta = Math.max(pausadoHasta, t + Math.min(ms, PAUSA_MAX_MS));
+    fichas = 0; ultima = pausadoHasta; // al reabrir se empieza sin ráfaga
+  };
+  turno.pausadoHasta = () => pausadoHasta;
+  return turno;
 };
 
 // --- Normalizadores (exportados para pruebas e integración) ---
@@ -244,10 +269,12 @@ export const createAlpacaClient = ({
   const secreto = typeof secretKey === 'string' ? secretKey.trim() : '';
   const configurado = Boolean(id && secreto);
 
+  const turno = createLimitador({ intervaloMs, rafaga, esperar, ahora });
   const http = createHttp({
     proveedor: PROVEEDOR, fetch: fetchFn, timeoutMs, esperar, ahora,
     secretos: [id, secreto],
     headers: configurado ? { 'APCA-API-KEY-ID': id, 'APCA-API-SECRET-KEY': secreto } : {},
+    alLimite: ms => turno.pausar(ms),
   });
 
   const exigirCredenciales = () => {
@@ -257,10 +284,17 @@ export const createAlpacaClient = ({
     if (!simboloValido(s)) throw validacion('Símbolo inválido.');
     return s.trim().toUpperCase();
   };
-  const turno = createLimitador({ intervaloMs, rafaga, esperar, ahora });
   const esOperacion = ruta => /^\/v2\/(orders|positions|account)\b/.test(ruta);
-  const datos = async (ruta, query) => { exigirCredenciales(); await turno(false); return http.request({ url: `${baseDatos}${ruta}`, query }); };
-  const trading = async (ruta, opciones = {}) => { exigirCredenciales(); await turno(esOperacion(ruta)); return http.request({ url: `${ALPACA_PAPER_URL}${ruta}`, ...opciones }); };
+  // El turno se pide en cada intento (también en los reintentos tras un 429), así todos respetan el cupo y las pausas.
+  // Datos de mercado durante una pausa larga: se responde enseguida con LIMITE (y cuánto falta) en vez de dejar al usuario esperando.
+  const horaActual = ahora || Date.now;
+  const turnoDatos = () => {
+    const falta = turno.pausadoHasta() - horaActual();
+    if (falta > ESPERA_DATOS_MAX_MS) throw new IntegrationError({ proveedor: PROVEEDOR, codigo: 'LIMITE', status: 429, reintentoEnMs: falta, mensaje: 'Límite de solicitudes del proveedor alcanzado.' });
+    return turno(false);
+  };
+  const datos = async (ruta, query) => { exigirCredenciales(); return http.request({ url: `${baseDatos}${ruta}`, query, antes: turnoDatos }); };
+  const trading = async (ruta, opciones = {}) => { exigirCredenciales(); const urgente = esOperacion(ruta); return http.request({ url: `${ALPACA_PAPER_URL}${ruta}`, ...opciones, antes: () => turno(urgente) }); };
 
   // Recorre páginas con next_page_token hasta agotar, alcanzar `tope` elementos o maxPaginas.
   const paginar = async (llamar, extraer, tope = Infinity, paginasMax = maxPaginas) => {

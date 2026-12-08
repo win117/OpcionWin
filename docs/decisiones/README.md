@@ -228,3 +228,16 @@ para ~40 líneas puras); que `/health` revise dependencias (Render reiniciaría 
 **Consecuencias.** Conviven dos estructuras hasta migrar el resto, un dominio por vez (cambio sugerido `migrar-a-modulos-por-dominio`). Los circuitos
 viven en memoria de una instancia (ADR-003). Un circuito abierto deja una orden como `error_previo` (no llegó), nunca como envío incierto.
 
+
+## ADR-023 · Una pausa compartida ante el límite de Alpaca y cupo por proceso
+**Estado.** Aceptada (2026-12-08).
+**Contexto.** En pruebas el mapa y las fichas dejaban de cargar con «límite de solicitudes». Cada proceso se limitaba a 150/min, pero la cuenta
+admite 200/min **por clave**: el servidor local, Render y los scripts de humo con la misma clave sumaban más. Ante un 429 cada llamada reintentaba
+a los 0.5 s y 1 s (gastando más cupo) y el mapa, sin caché, no mostraba nada.
+**Decisión.**
+1. Un 429 pausa todo el cliente de Alpaca hasta lo que indica el proveedor (`Retry-After` o `X-RateLimit-Reset`, tope 60 s). Los reintentos
+   también pasan por el cubo de fichas. Si la espera pedida pasa de 10 s no se reintenta: se responde 429 con `Retry-After` y un mensaje en español.
+2. Durante una pausa larga los datos de mercado fallan al instante (LIMITE) en vez de dejar al usuario esperando; las órdenes esperan su turno.
+3. `ALPACA_SOLICITUDES_MIN` reparte el cupo entre procesos; `UNIVERSO_AUTOMATICO=false` apaga el ranking en segundo plano (muestra el guardado).
+4. El mapa sin cotizaciones usa los precios del último ranking guardado y la franja de índices conserva los anteriores, marcados como desactualizados.
+**Consecuencias.** El cupo sigue en memoria de cada instancia (ADR-003): con dos procesos hay que repartirlo a mano.

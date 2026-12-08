@@ -217,3 +217,7 @@ La propuesta no mejora la predicción frente a la fórmula vigente y no se aplic
 - Fase 4 (ADR-018): seguimiento en vivo. Probado en Alpaca paper: una cancelación hecha en el broker llegó a la app en 1.5 s. Gráfica del valor de la cuenta.
 - Fase 5 (ADR-019): TradingView; Webull explica en español que está fuera de horario.- Gráfica sobre el motor de TradingView: patrones de velas, paneles, vela en vivo; sus números coinciden con los de TradingView en NVDA.
 - Backtest con precios reales de opciones (ADR-020): los puntajes no anticiparon la ganancia; no se cambian.- Cadena por vencimiento y ticket como en un broker, con mercado abierto/cerrado (ADR-021).
+
+### 2026-12-08 · Límite de solicitudes de Alpaca (ADR-023)
+Pausa compartida tras un 429, sin reintentos que gasten cupo, respaldo del mapa y de la franja de índices, y variables `ALPACA_SOLICITUDES_MIN`
+y `UNIVERSO_AUTOMATICO`. Pruebas en `tests/limite-alpaca.test.cjs`.

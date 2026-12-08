@@ -449,7 +449,17 @@ export function createUniversoVivo({ integraciones, factory, catalogo, tamano = 
     recuperar,
 
     async mapa() {
-      const m = await obtenerMapa();
+      let m;
+      try { m = await obtenerMapa(); } catch (e) {
+        // Sin cotizaciones (p. ej. límite del proveedor) y sin caché: se muestran los precios del último ranking guardado.
+        const filas = [...puntajes.values()].filter(p => empresas.has(p.simbolo) && p.precio != null);
+        if (!filas.length) throw e;
+        const actualizado = filas.reduce((max, p) => Math.max(max, new Date(p.actualizadoEn ?? 0).getTime()), 0);
+        m = { abierto: null, actualizadoEn: actualizado ? new Date(actualizado) : null, desactualizado: true,
+          items: filas.map(p => { const emp = empresas.get(p.simbolo);
+            return { simbolo: p.simbolo, nombre: emp.nombre || p.nombre, sector: emp.sector, industria: emp.industria, precio: p.precio, cambioPct: p.cambioPct ?? null,
+              volumen: null, capitalizacion: emp.capitalizacion ?? null }; }) };
+      }
       const items = m.items.filter(i => empresas.has(i.simbolo)).map(i => {
         const p = puntajes.get(i.simbolo);
         return { simbolo: i.simbolo, nombre: i.nombre, sector: i.sector, industria: i.industria, precio: i.precio, cambioPct: i.cambioPct,
