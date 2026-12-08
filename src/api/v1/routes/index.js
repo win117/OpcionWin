@@ -24,11 +24,30 @@ import ordenes from './ordenes.routes';
 import posiciones from './posiciones.routes';
 import sincronizaciones from './sincronizaciones.routes';
 import auditoria from './auditoria.routes';
-export default function routeAPI(app, { factory = repository, auth = createSessionService(factory) } = {}) {
+import analisis from './analisis.routes';
+import datosProveedores from './integraciones.routes';
+import operacion from './operacion.routes';
+import screener from './screener.routes';
+import { createIntegrations } from '../../../integrations';
+import { createUniversoVivo } from '../services/universo-vivo.service';
+import { createTasa } from '../services/tasa.service';
+import { createEventos } from '../services/eventos.service';
+import { createSeguimiento } from '../services/seguimiento.service';
+import { colaGlobal } from '../../../jobs/cola';
+export default function routeAPI(app, { factory = repository, auth = createSessionService(factory), integraciones = createIntegrations(process.env), cola = colaGlobal, ahora, cacheActivos, universo = createUniversoVivo({ integraciones, factory }) } = {}) {
+  app.locals.universo=universo; // lo arranca src/index.js (no en pruebas)
+  const tasa=createTasa({integraciones}), eventos=createEventos({integraciones}); // datos de mercado compartidos, en memoria
+  const seguimiento=createSeguimiento({integraciones,factory});
+  app.locals.cerrarConexiones=()=>{seguimiento.cerrar();integraciones.alpaca?.cerrarAvisos?.();};
   const router=Router();
   router.use('/sesiones',sesiones({auth}));
   const secured=Router();
   secured.use(authenticate(auth));
+  const deps={factory,integraciones,cola,ahora,cacheActivos,universo,tasa,eventos,seguimiento};
+  // Acciones: antes de los CRUD para que /ejecuciones, /ticket o /catalogo no se confundan con /:id.
+  secured.use(analisis(deps));
+  secured.use(datosProveedores(deps));
+  secured.use(operacion(deps));
   secured.use('/empresas',empresas({factory}));
   secured.use('/estrategias',estrategias({factory}));
   secured.use('/configuraciones',configuraciones({factory}));
@@ -47,7 +66,8 @@ export default function routeAPI(app, { factory = repository, auth = createSessi
   secured.use('/posiciones',posiciones({factory}));
   secured.use('/sincronizaciones',sincronizaciones({factory}));
   secured.use('/auditoria',auditoria({factory}));
-  secured.use('/mercado',mercado({factory}));
+  secured.use('/mercado',mercado(deps));
+  secured.use('/screener',screener(deps));
   secured.use('/cores',cores({factory}));
   router.use(secured);
   app.use(config.API_URL,router);
