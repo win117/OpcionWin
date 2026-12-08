@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1400px;height:880px;overflow:hidden;font-family:"Segoe UI",Arial,sans-serif;position:relative;
+  background:radial-gradient(circle at 25% 25%,#dcbd92 0,transparent 40%),radial-gradient(circle at 75% 75%,#b38a58 0,transparent 45%),#c79f70}
+body::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#00000022 1px,transparent 1.5px);background-size:7px 7px;opacity:.5}
+.hand{font-family:"Ink Free","Segoe Print","Comic Sans MS",cursive}
+.titulo{position:absolute;left:465px;top:8px;width:470px;background:#fffef6;padding:10px 18px;transform:rotate(1.2deg);box-shadow:3px 4px 10px #0005;text-align:center;z-index:5}
+.titulo h1{font-size:32px;color:#1c2a5a}.titulo p{font-size:17px;color:#444}
+.pola{position:absolute;width:300px;background:#fff;padding:11px 11px 12px;box-shadow:4px 6px 14px #0006;z-index:3}
+.foto{border-radius:2px;padding:12px;position:relative;overflow:hidden;color:#fff}
+.foto .big{position:absolute;font-size:110px;opacity:.18;right:-6px;bottom:-24px}
+.r{font:600 14.5px Consolas,monospace;display:flex;gap:7px;align-items:center;margin:4px 0;position:relative;z-index:1;white-space:nowrap}
+.m{font:800 11.5px "Segoe UI";padding:2px 6px;border-radius:4px;min-width:52px;text-align:center;color:#fff}
+.GET{background:#2e7d32}.POST{background:#1565c0}.PUT{background:#ef6c00}.DEL{background:#c62828}.SSE{background:#6a1b9a}
+.cap{font-size:24px;text-align:center;margin-top:7px;color:#222}
+.num{position:absolute;top:-16px;left:-16px;width:44px;height:44px;border-radius:50%;background:#d7263d;color:#fff;font:700 24px "Ink Free",cursive;display:grid;place-items:center;box-shadow:2px 2px 6px #0006;z-index:4}
+.cinta{position:absolute;width:110px;height:30px;background:#f6f0c8cc;top:-14px;left:95px;box-shadow:0 1px 3px #0003;z-index:4}
+.nota{position:absolute;width:175px;padding:11px 12px 13px;font-size:19px;line-height:1.15;box-shadow:3px 5px 10px #0005;z-index:4;color:#222}
+.nota b{display:block;font-size:14px;font-family:"Segoe UI";letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;opacity:.75}
+.amar{background:#fff27a}.rosa{background:#ffb3c7}.verde{background:#b7f0a8}.azul{background:#a8dcff}
+svg#f{position:absolute;inset:0;z-index:2}
+.et{font-family:"Ink Free",cursive;font-size:21px;font-weight:700;fill:#1c2a5a}
+.recorte{position:absolute;background:#1c2a5a;color:#fff;font-weight:800;padding:4px 10px;z-index:4;box-shadow:2px 3px 6px #0005;font-size:15px}
+.centro{position:absolute;left:545px;top:360px;width:310px;background:#fff;padding:12px;box-shadow:5px 8px 18px #0007;z-index:3;transform:rotate(-1.5deg)}
+.centro .foto{background:linear-gradient(135deg,#111,#1c2a5a);text-align:center;padding:18px 10px}
+.centro .foto div{font:800 36px Consolas,monospace}.centro .foto p{font-size:15px;opacity:.9;margin-top:6px}
+</style></head><body>
+<div class="titulo hand"><h1>3 · APIs del proyecto</h1><p>298 operaciones · 167 direcciones · todo bajo /api/v1</p></div>
+
+<svg id="f" width="1400" height="940">
+ <defs><marker id="p" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 L3,6z" fill="#1c2a5a"/></marker></defs>
+ <g fill="none" stroke="#1c2a5a" stroke-width="4" stroke-linecap="round" marker-end="url(#p)">
+  <path d="M345,300 C430,330 480,360 548,400"/>
+  <path d="M700,358 C700,320 690,300 690,262"/>
+  <path d="M855,410 C920,380 950,340 990,310"/>
+  <path d="M560,530 C500,580 440,590 400,610"/>
+  <path d="M700,540 C700,570 700,590 700,615"/>
+  <path d="M850,520 C910,570 950,590 1000,610"/>
+ </g>
+ <text class="et" x="360" y="355" transform="rotate(18 400 355)">token Bearer</text>
+ <text class="et" x="712" y="315">CRUD</text>
+ <text class="et" x="890" y="345" transform="rotate(-25 920 345)">acciones</text>
+ <text class="et" x="410" y="560">cotiza</text>
+ <text class="et" x="714" y="600">202</text>
+ <text class="et" x="935" y="555">opera</text>
+</svg>
+
+<div class="centro"><div class="num" style="background:#1c2a5a">★</div><div class="foto"><div>/api/v1</div><p>Express 5 · Zod · Swagger<br>{ success, message, data }</p></div><div class="cap hand">La puerta de entrada</div></div>
+
+<div class="pola" style="left:40px;top:175px;transform:rotate(-5deg)"><div class="num">1</div><div class="cinta"></div>
+ <div class="foto" style="background:linear-gradient(135deg,#3b0d10,#c62828)"><span class="big">🔑</span>
+  <div class="r"><span class="m POST">POST</span>/sesiones</div><div class="r"><span class="m GET">GET</span>/sesiones/actual</div><div class="r"><span class="m DEL">DELETE</span>/sesiones/actual</div></div>
+ <div class="cap hand">Sesiones: la llave</div></div>
+
+<div class="pola" style="left:530px;top:128px;transform:rotate(2deg);width:340px"><div class="num">2</div><div class="cinta" style="left:115px;transform:rotate(-5deg)"></div>
+ <div class="foto" style="background:linear-gradient(135deg,#0d3b26,#13aa52)"><span class="big">🗂</span>
+  <div class="r"><span class="m GET">GET</span><span class="m POST">POST</span>/recurso</div>
+  <div class="r"><span class="m GET">GET</span><span class="m PUT">PUT</span><span class="m DEL">DEL</span>/recurso/{id}</div>
+  <div class="r"><span class="m POST">POST</span><span class="m PUT">PUT</span>/recurso/lote</div></div>
+ <div class="cap hand">18 recursos CRUD</div></div>
+
+<div class="pola" style="left:1010px;top:170px;transform:rotate(4deg);width:330px"><div class="num">3</div><div class="cinta" style="transform:rotate(5deg)"></div>
+ <div class="foto" style="background:linear-gradient(135deg,#2a1450,#7b4fd6)"><span class="big">🧠</span>
+  <div class="r"><span class="m POST">POST</span>/cores/{core}/evaluaciones</div><div class="r"><span class="m POST">POST</span>/selecciones/ejecuciones</div><div class="r"><span class="m GET">GET</span>/screener/ranking</div></div>
+ <div class="cap hand">Análisis: los 5 cores</div></div>
+
+<div class="pola" style="left:60px;top:610px;transform:rotate(3deg);width:340px"><div class="num">4</div><div class="cinta" style="transform:rotate(-4deg)"></div>
+ <div class="foto" style="background:linear-gradient(135deg,#4a3000,#d48a00)"><span class="big">📈</span>
+  <div class="r"><span class="m GET">GET</span>/mercado/opciones/cadena/{s}</div><div class="r"><span class="m GET">GET</span>/mercado/cotizaciones/{s}</div><div class="r"><span class="m GET">GET</span>/mercado/tasa</div></div>
+ <div class="cap hand">Mercado: 23 consultas</div></div>
+
+<div class="pola" style="left:540px;top:620px;transform:rotate(-2.5deg);width:330px"><div class="num">5</div><div class="cinta" style="transform:rotate(3deg)"></div>
+ <div class="foto" style="background:linear-gradient(135deg,#0b2239,#14506e)"><span class="big">⏳</span>
+  <div class="r"><span class="m POST">POST</span>/sincronizaciones/ejecuciones</div><div class="r"><span class="m GET">GET</span>/activos/busqueda</div><div class="r"><span class="m GET">GET</span>/integraciones/estado</div></div>
+ <div class="cap hand">Proveedores: trae datos</div></div>
+
+<div class="pola" style="left:1000px;top:605px;transform:rotate(4.5deg);width:340px"><div class="num">6</div><div class="cinta" style="transform:rotate(-5deg)"></div>
+ <div class="foto" style="background:linear-gradient(135deg,#1e3d1c,#3c873a)"><span class="big">💸</span>
+  <div class="r"><span class="m POST">POST</span>/ordenes/ticket</div><div class="r"><span class="m POST">POST</span>/ordenes/{id}/envio</div><div class="r"><span class="m SSE">SSE</span>/ordenes/{id}/seguimiento</div></div>
+ <div class="cap hand">Operación paper</div></div>
+
+<div class="nota rosa hand" style="left:30px;top:22px;transform:rotate(-6deg)"><b>Seguridad</b>Authorization: Bearer &lt;token&gt;</div>
+<div class="nota amar hand" style="left:1215px;top:20px;transform:rotate(6deg)"><b>Asíncrono</b>202 → consulta hasta «completada»</div>
+<div class="nota verde hand" style="left:30px;top:420px;transform:rotate(5deg);width:165px"><b>Documentación</b>/api/v1/api-docs (Swagger)</div>
+<div class="nota azul hand" style="left:1215px;top:420px;transform:rotate(-6deg);width:160px"><b>Plataforma</b>/health · /health/listo · /metrics</div>
+
+<div class="recorte" style="left:350px;top:125px;transform:rotate(-5deg)">JSON</div>
+<div class="recorte" style="left:1050px;top:830px;transform:rotate(-3deg);background:#d7263d">Idempotency-Key</div>
+<div class="recorte" style="left:450px;top:825px;transform:rotate(-2deg);background:#2e7d32">X-Request-Id · ETag</div>
+<div class="recorte" style="left:760px;top:830px;transform:rotate(2deg);background:#5a0fc8">openapi.json</div>
+</body></html>

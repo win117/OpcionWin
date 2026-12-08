@@ -257,7 +257,7 @@ test('notas de asignación y vencimiento', async () => {
 });
 
 // ---------- 8) señales ----------
-const velasSerie = f => Array.from({ length: 260 }, (_, i) => { const c = f(i); return { time: Math.floor(Date.UTC(2025, 0, 2) / 1000) + i * 86400, open: c, high: c + 1, low: c - 1, close: c, volume: 1000 }; });
+const velasSerie = (f, n = 260) => Array.from({ length: n }, (_, i) => { const c = f(i); return { time: Math.floor(Date.UTC(2025, 0, 2) / 1000) + i * 86400, open: c, high: c + 1, low: c - 1, close: c, volume: 1000 }; });
 const SERIES = [
   i => 100 + i * 0.5 + Math.sin(i / 3) * 2, i => 300 - i * 0.6 + Math.sin(i / 5) * 3,
   i => 100 + Math.sin(i / 20) * 15, i => 150 + Math.sin(i / 9) * 8 - (i > 200 ? (i - 200) * 0.4 : 0), i => 100 + Math.cos(i / 40) * 20,
@@ -286,13 +286,40 @@ test('señales del cliente: las de tendencia coinciden en signo con los cores de
     assert.equal(contar(estado, ['indicadores']).excluidas, 3);
   }
 });
-test('eventos: RSI nunca es compra ni venta', async () => {
+test('eventos: RSI y estocástico nunca son compra ni venta', async () => {
   const { eventosSenales } = await utilWeb('senales.js');
   const ev = SERIES.flatMap(f => eventosSenales(velasSerie(f)));
-  const rsi = ev.filter(e => e.origen === 'rsi');
-  assert.ok(rsi.length > 0);
-  assert.ok(rsi.every(e => e.lado === 'info' && /informativo/.test(e.texto)));
-  assert.ok(ev.filter(e => e.origen !== 'rsi').every(e => ['compra', 'venta'].includes(e.lado)));
+  const osciladores = ev.filter(e => ['rsi', 'estocastico'].includes(e.origen));
+  assert.ok(ev.some(e => e.origen === 'rsi') && ev.some(e => e.origen === 'estocastico'));
+  assert.ok(osciladores.every(e => e.lado === 'info' && /informativo/.test(e.texto)));
+  assert.ok(ev.filter(e => !['rsi', 'estocastico'].includes(e.origen)).every(e => ['compra', 'venta'].includes(e.lado)));
+});
+test('eventos: el precio cruzando la SMA 200 se marca el día exacto del cruce', async () => {
+  const { eventosSenales, etiquetaEvento } = await utilWeb('senales.js');
+  const { smaSerie } = await utilWeb('indicadores.js');
+  // Baja 260 días y luego sube: el precio pasa de abajo a arriba de su SMA 200 una sola vez.
+  const velas = velasSerie(i => (i < 260 ? 300 - i * 0.5 : 170 + (i - 260) * 2), 400);
+  const c = velas.map(v => v.close), s200 = smaSerie(c, 200);
+  const esperados = [];
+  for (let i = 1; i < c.length; i++) if (s200[i - 1] != null && c[i - 1] < s200[i - 1] && c[i] > s200[i]) esperados.push(velas[i].time);
+  const ev = eventosSenales(velas).filter(e => e.origen === 'precio_sma200');
+  assert.ok(esperados.length > 0);
+  assert.deepEqual(ev.filter(e => e.lado === 'compra').map(e => e.time), esperados);
+  assert.ok(ev.every(e => e.core === 'tecnico'));
+  assert.equal(etiquetaEvento(ev.find(e => e.lado === 'compra')), 'Precio/200 ↑');
+});
+test('eventos: el cruce del estocástico solo se anuncia en sobreventa o sobrecompra', async () => {
+  const { eventosSenales } = await utilWeb('senales.js');
+  const { estocasticoSerie } = await utilWeb('indicadores.js');
+  for (const f of SERIES) {
+    const velas = velasSerie(f), { d } = estocasticoSerie(velas);
+    const porTiempo = new Map(velas.map((v, i) => [v.time, i]));
+    for (const e of eventosSenales(velas).filter(x => x.origen === 'estocastico')) {
+      const i = porTiempo.get(e.time);
+      if (/sobreventa/.test(e.texto)) assert.ok(d[i] <= 20, `%D=${d[i]}`);
+      else assert.ok(/sobrecompra/.test(e.texto) && d[i] >= 80, `%D=${d[i]}`);
+    }
+  }
 });
 
 // ---------- 9) vencimiento ----------

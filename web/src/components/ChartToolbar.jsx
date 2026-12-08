@@ -21,11 +21,11 @@ const AYUDA = [
   ['Tendencia 20', 'La recta que mejor se ajusta a los últimos 20 cierres (punteada) y cómo ha ido cambiando (línea fina). Inclinada hacia arriba, sube.'],
   ['Volumen', 'Cuántas acciones se negociaron. Un movimiento con mucho volumen es más creíble.'],
   ['Soportes y resistencias', 'Precios donde rebotó varias veces: soporte abajo (frena caídas), resistencia arriba (frena subidas). «×3» son los toques.'],
-  ['Compra/venta', 'Cruces de medias y del MACD. Avisan un cambio de tendencia; llegan tarde y fallan a menudo.'],
+  ['Compra/venta', 'Cruces de medias, del precio con la SMA 200 y del MACD. Avisan un cambio de tendencia; llegan tarde y fallan a menudo.'],
   ['Patrones de velas', 'Formas que algunos leen como giro o continuación. No cuentan en el puntaje; debajo se ve cuánto han acertado en esta empresa.'],
   ['RSI', 'De 0 a 100, la fuerza de las subidas frente a las bajadas en 14 días. Más de 70, subió muy rápido; menos de 30, cayó muy rápido.'],
   ['MACD', 'Diferencia entre un promedio rápido (12) y uno lento (26), y su señal (9). Barras positivas, la subida se acelera.'],
-  ['Estocástico', 'Dónde cerró dentro del rango de 14 días: 100 es el máximo y 0 el mínimo.'],
+  ['Estocástico', 'Dónde cerró dentro del rango de 14 días: 100 es el máximo y 0 el mínimo. %K es la lectura de hoy y %D su promedio de 3 días; su cruce cerca de 20 u 80 se anota como informativo.'],
 ];
 
 /** Opciones de visualización. `opts`: { rango, intervalo, tipo, capas: { id: bool } }. `bloqueadas`: capas que no aplican ahora y por qué. */

@@ -1,5 +1,5 @@
 // Soportes/resistencias, señales de compra/venta y confluencia calculados en el cliente. Funciones puras.
-import { macdSerie, resumenIndicadores, rsiSerie, smaSerie } from './indicadores.js';
+import { estocasticoSerie, macdSerie, resumenIndicadores, rsiSerie, smaSerie } from './indicadores.js';
 
 const esNum = v => typeof v === 'number' && Number.isFinite(v);
 
@@ -63,9 +63,12 @@ const cruza = (a0, a1, b0, b1) => {
 };
 
 /**
- * Eventos de tendencia en toda la serie: cruces de SMA 20/50 y 50/200 (core técnico) y cruce MACD/señal (core indicadores),
- * con lado 'compra' | 'venta'. El RSI entrando en sobreventa (≤30) o sobrecompra (≥70) es lado 'info': el core Indicadores
- * lo lee como momentum, no como reversión, así que no se anuncia como compra ni venta.
+ * Eventos de tendencia en toda la serie: cruces de SMA 20/50 y 50/200, del precio con la SMA 200 (core técnico) y cruce
+ * MACD/señal (core indicadores), con lado 'compra' | 'venta'. Son lado 'info' (el core Indicadores los lee como momentum,
+ * no como reversión, así que no se anuncian como compra ni venta):
+ * - el RSI entrando en sobreventa (≤30) o sobrecompra (≥70);
+ * - el estocástico %K cruzando su %D con el %D en sobreventa (≤20, hacia arriba) o sobrecompra (≥80, hacia abajo).
+ *   Fuera de esas zonas el cruce ocurre cada pocos días y no se anuncia.
  * Devuelve [{ time, lado, origen, core, texto }] ascendente.
  */
 export function eventosSenales(velas) {
@@ -73,6 +76,7 @@ export function eventosSenales(velas) {
   const s20 = smaSerie(c, 20), s50 = smaSerie(c, 50), s200 = smaSerie(c, 200);
   const rsi = rsiSerie(c);
   const { macd, senal } = macdSerie(c);
+  const est = estocasticoSerie(velas);
   const ev = [];
   const add = (i, lado, origen, core, texto) => ev.push({ time: velas[i].time, lado, origen, core, texto });
   for (let i = 1; i < velas.length; i++) {
@@ -82,6 +86,12 @@ export function eventosSenales(velas) {
     const y = cruza(s50[i - 1], s50[i], s200[i - 1], s200[i]);
     if (y > 0) add(i, 'compra', 'cruce_sma_largo', 'tecnico', 'Cruce dorado: SMA 50 sobre SMA 200');
     if (y < 0) add(i, 'venta', 'cruce_sma_largo', 'tecnico', 'Cruce de la muerte: SMA 50 bajo SMA 200');
+    const p = cruza(c[i - 1], c[i], s200[i - 1], s200[i]);
+    if (p > 0) add(i, 'compra', 'precio_sma200', 'tecnico', 'El precio cruza sobre la SMA 200');
+    if (p < 0) add(i, 'venta', 'precio_sma200', 'tecnico', 'El precio cruza bajo la SMA 200');
+    const k = cruza(est.k[i - 1], est.k[i], est.d[i - 1], est.d[i]);
+    if (k > 0 && est.d[i] <= 20) add(i, 'info', 'estocastico', 'indicadores', 'Estocástico: %K cruza sobre %D en sobreventa (informativo)');
+    if (k < 0 && est.d[i] >= 80) add(i, 'info', 'estocastico', 'indicadores', 'Estocástico: %K cruza bajo %D en sobrecompra (informativo)');
     if (rsi[i - 1] != null && rsi[i] != null) {
       if (rsi[i - 1] > 30 && rsi[i] <= 30) add(i, 'info', 'rsi', 'indicadores', 'RSI en sobreventa (informativo)');
       if (rsi[i - 1] < 70 && rsi[i] >= 70) add(i, 'info', 'rsi', 'indicadores', 'RSI en sobrecompra (informativo)');
@@ -98,7 +108,9 @@ export function etiquetaEvento(e) {
   const t = {
     cruce_sma: e.lado === 'compra' ? 'SMA ↑' : 'SMA ↓',
     cruce_sma_largo: e.lado === 'compra' ? 'Dorado' : 'Muerte',
+    precio_sma200: e.lado === 'compra' ? 'Precio/200 ↑' : 'Precio/200 ↓',
     rsi: 'RSI',
+    estocastico: 'Estocástico',
     macd: e.lado === 'compra' ? 'MACD ↑' : 'MACD ↓',
   };
   return t[e.origen] || e.lado;
