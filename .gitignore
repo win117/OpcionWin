@@ -24,3 +24,7 @@ docs/guia-opciones/entrega/entrega.html
 docs/guia-opciones/entrega/*_IncisoA.*
 docs/guia-opciones/entrega/docx/node_modules/
 docs/guia-opciones/entrega/docx/out/
+
+# Notas personales (collages): solo locales
+docs/evernote/
+docs/evernote*.png
