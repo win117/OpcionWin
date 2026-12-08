@@ -221,3 +221,7 @@ La propuesta no mejora la predicción frente a la fórmula vigente y no se aplic
 ### 2026-12-08 · Límite de solicitudes de Alpaca (ADR-023)
 Pausa compartida tras un 429, sin reintentos que gasten cupo, respaldo del mapa y de la franja de índices, y variables `ALPACA_SOLICITUDES_MIN`
 y `UNIVERSO_AUTOMATICO`. Pruebas en `tests/limite-alpaca.test.cjs`.
+
+### 2026-12-08 · Cores lentos: primero lo que se ve en Inicio
+Cada core se completa primero para los 10 primeros lugares de cada estrategia; fundamental ya no espera al 13F masivo (van en paralelo)
+y va a 4 solicitudes/s a la SEC; el avance se guarda cada 30 s. Medido desde cero con datos reales: las 15 de Inicio con sus 5 cores en 140 s.

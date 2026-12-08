@@ -36,8 +36,11 @@ const IV_VIGENTE_MS = 2 * 60 * MIN;
 // Cada cuánto se vuelve a evaluar cada core lento (los reportes financieros y 13F son trimestrales).
 export const VIGENCIA_CORE_MS = { noticias: 60 * MIN, noticiasCerrado: 6 * 60 * MIN, fundamental: 3 * DIA, institucional: 7 * DIA };
 const DIAS_NOTICIAS = 14, MAX_NOTICIAS = 50; // lo mismo que sincroniza Análisis
-export const RITMO_SEC_MS = 700;
-const GUARDAR_CADA = 100; // empresas
+// La SEC admite 10 solicitudes/s; 250 ms (4/s) deja margen para perfiles y la lectura masiva del 13F en paralelo.
+export const RITMO_SEC_MS = 250;
+const GUARDAR_CADA_MS = 30000;
+// Cuántos primeros lugares por estrategia se completan antes que el resto (Inicio muestra 5).
+const PRIORIDAD_TOP = 10;
 // Tras un fallo del proveedor en un core lento se espera antes de insistir.
 const ESPERA_LENTAS_MS = 15 * MIN;
 // Si el catálogo falla se reintenta a 1, 2, 4… hasta 30 minutos.
@@ -295,19 +298,30 @@ export function createUniversoVivo({ integraciones, factory, catalogo, tamano = 
   const pendientesDe = (core, ms) => visibles().map(e => e.simbolo).filter(s => puntajes.has(s) && vence(s, core, ms));
   const hayLentas = () => pendientesDe('noticias', vigenciaNoticias()).length + pendientesDe('fundamental', VIGENCIA_CORE_MS.fundamental).length + pendientesDe('institucional', VIGENCIA_CORE_MS.institucional).length > 0
     || [...puntajes.keys()].some(s => !iv.get(s) || ahora() - iv.get(s).t > IV_VIGENTE_MS);
+  // Las que el usuario ve primero: los primeros lugares de cada estrategia según los puntajes de este momento.
+  const prioritarias = () => new Set(ESTRATEGIAS.flatMap(e => [...puntajes.values()].filter(p => Number.isFinite(p.puntajes?.[e]))
+    .sort((a, b) => b.puntajes[e] - a.puntajes[e]).slice(0, PRIORIDAD_TOP).map(p => p.simbolo)));
   // Recorre las empresas pendientes de un core; `traer(empresa)` devuelve sus insumos. Sin datos del emisor (404) cuenta como evaluado.
+  // En cada paso elige primero una de los primeros lugares (se recalculan: un core nuevo puede subir a otra), así lo que se
+  // muestra en Inicio queda completo en segundos y el resto del universo sigue después.
   async function completarCore(core, ms, ritmo, traer) {
-    let seguidos = 0, hechos = 0;
-    for (const s of pendientesDe(core, ms)) {
+    let seguidos = 0, ultimoGuardado = Date.now();
+    const intentadas = new Set();
+    for (;;) {
       if (!activo) return;
+      const pendientes = pendientesDe(core, ms).filter(x => !intentadas.has(x));
+      if (!pendientes.length) return;
+      const top = prioritarias(), s = pendientes.find(x => top.has(x)) ?? pendientes[0];
+      intentadas.add(s);
       const e = empresas.get(s);
       if (!e) continue;
       const inicio = Date.now(), ref = new Date(ahora()).toISOString();
       try {
         const datos = await traer(e).catch(err => { if (err?.codigo === 'NO_ENCONTRADO') return {}; throw err; });
         anotarCore(s, core, evaluarCore(core, { simbolo: s, ...datos }, ref));
-        seguidos = 0; hechos += 1;
-        if (hechos % GUARDAR_CADA === 0) await guardar();
+        seguidos = 0;
+        // Se guarda seguido: en Render (plan gratuito) el proceso puede dormirse y lo no guardado se pierde.
+        if (Date.now() - ultimoGuardado >= GUARDAR_CADA_MS) { ultimoGuardado = Date.now(); await guardar(); }
       } catch (err) {
         seguidos += 1;
         if (seguidos >= 5) { proximasLentas = ahora() + ESPERA_LENTAS_MS; throw err; }
@@ -320,7 +334,7 @@ export function createUniversoVivo({ integraciones, factory, catalogo, tamano = 
   const noticiasDe = async e => ({ noticias: await conReintento(() => alpaca().noticias({ simbolos: clasesDe(e), desde: new Date(ahora() - DIAS_NOTICIAS * DIA).toISOString(), hasta: new Date(ahora()).toISOString(), limite: MAX_NOTICIAS }), { esperar: esperarLimite }) });
   const porCik = new Map(); // dos clases de la misma empresa comparten sus reportes
   const fundamentalesDe = async e => {
-    if (!porCik.has(e.cik)) { porCik.clear(); porCik.set(e.cik, await integraciones.sec.fundamentales(e.cik)); }
+    if (!porCik.has(e.cik)) { if (porCik.size >= 8) porCik.delete(porCik.keys().next().value); porCik.set(e.cik, await integraciones.sec.fundamentales(e.cik)); }
     return { fundamentales: porCik.get(e.cik) };
   };
   async function completarInstitucional() {
@@ -335,9 +349,13 @@ export function createUniversoVivo({ integraciones, factory, catalogo, tamano = 
     await Promise.all([
       // Primero lo que vota (noticias); la volatilidad solo ajusta el Iron Condor.
       paso('noticias', () => completarCore('noticias', vigenciaNoticias(), ritmoIvMs, noticiasDe)).then(() => paso('volatilidad', completarIv)),
+      // Tras los perfiles, fundamental (por empresa) e institucional (una lectura masiva pesada) van en paralelo:
+      // una descarga lenta o fallida del 13F ya no detiene los fundamentales. El cliente de la SEC respeta su tope de 10/s.
       paso('perfiles', () => completarPerfiles().then(() => guardar()))
-        .then(() => paso('institucional', completarInstitucional))
-        .then(() => paso('fundamental', () => completarCore('fundamental', VIGENCIA_CORE_MS.fundamental, ritmoSecMs, fundamentalesDe))),
+        .then(() => Promise.all([
+          paso('fundamental', () => completarCore('fundamental', VIGENCIA_CORE_MS.fundamental, ritmoSecMs, fundamentalesDe)),
+          paso('institucional', completarInstitucional),
+        ])),
     ]);
     if (!activo) return;
     if (avisos.length) { proximasLentas = ahora() + ESPERA_LENTAS_MS; error ||= 'Faltan datos por un fallo del proveedor (' + avisos.join(', ') + '); se reintenta en unos minutos.'; }

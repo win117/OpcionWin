@@ -101,6 +101,18 @@ test('Universo: si un proveedor falla, los demás cores siguen y se avisa', asyn
   assert.ok(u.filas().every(x => Number.isFinite(x.puntajes.LONG_CALL)), 'el ranking sigue disponible');
 });
 
+test('Universo: los fundamentales no esperan a la lectura masiva del 13F', async () => {
+  const f = fakes(), u = crear(f);
+  let soltar;
+  f.integraciones.sec.cargarTenencias13F = () => new Promise(r => { soltar = r; }); // descarga pesada que tarda
+  const vuelta = u.actualizarAhora();
+  for (let i = 0; i < 200 && f.llamadas.fundamentales.length < 3; i++) await new Promise(setImmediate);
+  assert.equal(f.llamadas.fundamentales.length, 3, 'los fundamentales terminaron mientras el 13F seguía descargando');
+  assert.equal(u.estado().porCore.fundamental, 3); assert.equal(u.estado().porCore.institucional, 0);
+  soltar(); await vuelta;
+  assert.equal(u.estado().porCore.institucional, 3); assert.equal(u.estado().completas, 3);
+});
+
 test('SEC: lectura masiva de 13F, una descarga por tabla para todas las empresas', async () => {
   const fila = (nombre, cusip, n, extra = '') => `<infoTable><nameOfIssuer>${nombre}</nameOfIssuer><titleOfClass>COM${extra}</titleOfClass><cusip>${cusip}</cusip><value>${n * 10}</value><shrsOrPrnAmt><sshPrnamt>${n}</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>`;
   const pedidos = [];
