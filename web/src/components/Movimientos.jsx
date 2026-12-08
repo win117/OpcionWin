@@ -58,7 +58,7 @@ export default function Movimientos() {
       {error && !d && <ErrorMessage error={error} title="No se pudieron cargar los movimientos; se reintenta solo" />}
       <div className="card mov">
         <div className="seg mov__selector" role="group" aria-label="Lista de movimientos">
-          {LISTAS.map(l => <button key={l.clave} type="button" className={'seg__btn' + (l.clave === lista ? ' is-active' : '')} aria-pressed={l.clave === lista} onClick={() => setLista(l.clave)}>{l.titulo}</button>)}
+          {LISTAS.map(l => <button key={l.clave} type="button" className={'seg__btn' + (l.clave === lista ? ' is-active' : '')} aria-pressed={l.clave === lista} onClick={() => setLista(l.clave)} data-label={l.titulo}>{l.titulo}</button>)}
         </div>
         <div className="mov__listas">
           {LISTAS.map(l => <Lista key={l.clave} {...l} items={d?.[l.clave] || []} cargando={loading || (!d && Boolean(error))} volumen={l.clave === 'volumenInusual'} activa={l.clave === lista} />)}

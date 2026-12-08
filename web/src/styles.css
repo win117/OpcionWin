@@ -619,6 +619,9 @@ input:disabled, select:disabled { opacity: .65; }
 .seg__btn:hover { background: var(--surface-3); }
 .seg__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .seg__btn.is-active { background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
+/* El botón reserva desde el inicio el ancho de su texto en negrita: al activarlo no crece ni reacomoda la fila. */
+.seg__btn[data-label] { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }
+.seg__btn[data-label]::after { content: attr(data-label); font-weight: 700; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; user-select: none; }
 .chart-hist { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 .cfg-resumen { margin: 0; font-weight: 600; color: var(--accent-strong); }
 .cfg-accion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 8px; border-top: 1px solid var(--border-subtle); }

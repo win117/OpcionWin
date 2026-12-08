@@ -205,7 +205,7 @@ export default function GraficoPanel({ mercado, ...props }) {
     <div className="stack">
       <div className="seg" role="group" aria-label="Gráfica">
         {[['app', 'Con nuestros cálculos'], ['tradingview', 'TradingView oficial']].map(([id, t]) => (
-          <button key={id} type="button" className={'seg__btn seg__btn--solo' + (vista === id ? ' is-active' : '')} aria-pressed={vista === id} onClick={() => elegir(id)}>{t}</button>
+          <button key={id} type="button" className={'seg__btn seg__btn--solo' + (vista === id ? ' is-active' : '')} aria-pressed={vista === id} onClick={() => elegir(id)} data-label={t}>{t}</button>
         ))}
       </div>
       {vista === 'tradingview'

@@ -31,7 +31,7 @@ const OPC_VISTA = [['precios', 'Precios'], ['griegas', 'Griegas'], ['liquidez', 
 const OPC_LADO = [['ambos', 'Calls y puts'], ['call', 'Calls'], ['put', 'Puts']];
 
 function Segmento({ opciones, valor, onCambio, etiqueta }) {
-  return <div className="seg" role="group" aria-label={etiqueta}>{opciones.map(([v, t]) => <button key={v} type="button" className={'seg__btn' + (v === valor ? ' is-active' : '')} aria-pressed={v === valor} onClick={() => onCambio(v)}>{t}</button>)}</div>;
+  return <div className="seg" role="group" aria-label={etiqueta}>{opciones.map(([v, t]) => <button key={v} type="button" className={'seg__btn' + (v === valor ? ' is-active' : '')} aria-pressed={v === valor} onClick={() => onCambio(v)} data-label={t}>{t}</button>)}</div>;
 }
 
 function Sonrisa({ filas, precio }) {

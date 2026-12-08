@@ -42,7 +42,7 @@ export function MenuCuenta({ email, usuarioId, onSalir }) {
           <div className="seg">
             {TEMAS.map(t => (
               <button key={t.value} type="button" className={'seg__btn' + (tema === t.value ? ' is-active' : '')} aria-pressed={tema === t.value}
-                onClick={() => { setTema(t.value); aplicarTema(t.value); }}>{t.label}</button>
+                onClick={() => { setTema(t.value); aplicarTema(t.value); }} data-label={t.label}>{t.label}</button>
             ))}
           </div>
         </fieldset>

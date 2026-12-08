@@ -462,7 +462,7 @@ function Seg({ etiqueta, opciones, valor, onCambio }) {
     <div className="field">
       <span className="field__label">{etiqueta}</span>
       <div className="seg tk__seg" role="group" aria-label={typeof etiqueta === 'string' ? etiqueta : undefined}>
-        {opciones.map(([v, texto, tono, deshabilitado]) => <button key={v} type="button" className={'seg__btn' + (v === valor ? ' is-active' : '') + (tono ? ' tk__seg--' + tono : '')} aria-pressed={v === valor} disabled={deshabilitado} title={deshabilitado ? 'No disponible en Webull con varias patas' : undefined} onClick={() => onCambio(v)}>{texto}</button>)}
+        {opciones.map(([v, texto, tono, deshabilitado]) => <button key={v} type="button" className={'seg__btn' + (v === valor ? ' is-active' : '') + (tono ? ' tk__seg--' + tono : '')} aria-pressed={v === valor} disabled={deshabilitado} title={deshabilitado ? 'No disponible en Webull con varias patas' : undefined} onClick={() => onCambio(v)} data-label={texto}>{texto}</button>)}
       </div>
     </div>
   );

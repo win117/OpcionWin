@@ -4,7 +4,7 @@ function Grupo({ label, opciones, value, onChange }) {
   return (
     <div className="seg" role="group" aria-label={label}>
       {opciones.map(o => (
-        <button key={o.value} type="button" className={'seg__btn' + (o.value === value ? ' is-active' : '')} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>
+        <button key={o.value} type="button" className={'seg__btn' + (o.value === value ? ' is-active' : '')} aria-pressed={o.value === value} onClick={() => onChange(o.value)} data-label={o.label}>{o.label}</button>
       ))}
     </div>
   );
@@ -35,7 +35,7 @@ export function ChartToolbar({ opts, onChange, bloqueadas = {} }) {
     <div className="seg" role="group" aria-label={label}>
       {lista.map(([id, texto]) => {
         const activo = Boolean(opts.capas[id]) && !bloqueadas[id];
-        return <button key={id} type="button" className={'seg__btn seg__btn--solo' + (activo ? ' is-active' : '')} aria-pressed={activo} disabled={Boolean(bloqueadas[id])} title={bloqueadas[id]} onClick={() => set({ capas: { ...opts.capas, [id]: !opts.capas[id] } })}>{texto}</button>;
+        return <button key={id} type="button" className={'seg__btn seg__btn--solo' + (activo ? ' is-active' : '')} aria-pressed={activo} disabled={Boolean(bloqueadas[id])} title={bloqueadas[id]} onClick={() => set({ capas: { ...opts.capas, [id]: !opts.capas[id] } })} data-label={texto}>{texto}</button>;
       })}
     </div>
   );
