@@ -7,7 +7,11 @@ import { createHash } from 'node:crypto';
  *   archivos: nombres emitidos por Vite (p. ej. 'assets/index-abc.js'); html: contenido de index.html
  * @returns {{ codigo: string, version: string, precache: string[] }}
  */
-export function generarServiceWorker({ plantilla, reglas, archivos, html = '' }) {
+export function generarServiceWorker({ plantilla: plantillaOriginal, reglas: reglasOriginal, archivos, html = '' }) {
+  // Git para Windows (core.autocrlf=true, su valor por defecto) entrega los archivos con CRLF: sin normalizar, los
+  // patrones anclados a \n y a fin de línea no coinciden y la compilación falla.
+  const plantilla = plantillaOriginal.replace(/\r\n/g, '\n');
+  const reglas = reglasOriginal.replace(/\r\n/g, '\n');
   const reglasSinExport = reglas.replace(/^export /gm, '');
   const precache = ['/', '/index.html', ...archivos.filter(f => f.startsWith('assets/')).sort().map(f => '/' + f)];
   const version = createHash('sha256').update([precache.join('\n'), html, reglasSinExport, plantilla].join('\0')).digest('hex').slice(0, 12);
