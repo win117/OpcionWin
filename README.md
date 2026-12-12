@@ -23,11 +23,15 @@ src/jobs/          cola de trabajos (respuestas 202)
 
 ## Puesta en marcha
 
+> **¿Primera vez?** Sigue la [guía de instalación paso a paso, con imágenes](docs/instalacion/GUIA-INSTALACION.md) ([PDF](docs/instalacion/GUIA-INSTALACION.pdf)): desde instalar Node.js y crear tus cuentas gratuitas hasta iniciar sesión.
+
+Resumen para quien ya sabe:
+
 1. Node 22 o superior. `npm ci` y `npm --prefix web ci`.
 2. Copiar `.env.example` a `.env` y llenar las claves (paper).
 3. Supabase: ejecutar `database/schema.sql`. MongoDB: `npm run setup:mongodb` (índices).
 4. Crear un usuario: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/create-user.ps1`.
-5. `npm run build:all` y `npm start`.
+5. `npm run dev`: compila la página y enciende el servidor en http://localhost:3020 (producción: `npm run build:all` y `npm start`).
 
 Documentación de la API: `/api/v1/api-docs` (Swagger) y `/api/v1/openapi.json`. Estado del proceso: `/health`.
 

@@ -61,6 +61,14 @@ test('PWA: sw.js generado sin marcadores, con las reglas, la precarga y una vers
   assert.throws(() => generarServiceWorker({ ...base, plantilla: 'self.addEventListener("fetch", () => {});' }), /no se encontró/);
 });
 
+test('PWA: las plantillas con saltos CRLF (Git para Windows) generan el mismo sw.js que con LF', async () => {
+  const { generarServiceWorker } = await cargarGenerador();
+  const lf = texto => texto.replace(/\r\n/g, '\n');
+  const base = { plantilla: lf(leer('sw.plantilla.js')), reglas: lf(leer('reglas.js')), archivos: ['assets/a-1.js'], html: '<html></html>' };
+  const conCrlf = { ...base, plantilla: base.plantilla.replace(/\n/g, '\r\n'), reglas: base.reglas.replace(/\n/g, '\r\n') };
+  assert.equal(generarServiceWorker(conCrlf).codigo, generarServiceWorker(base).codigo);
+});
+
 test('PWA: el sw.js compilado (si existe web/dist) precarga index.html y todos los archivos de /assets', { skip: !fs.existsSync(path.join(DIST, 'sw.js')) && 'sin web/dist/sw.js' }, () => {
   const sw = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
   assert.doesNotMatch(sw, /__(VERSION|PRECACHE|REGLAS)__/);
